@@ -1,0 +1,10 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.js",
+    "test": "node --test",
+    "sort": "node scripts/sort-lists.js && node scripts/stamp-lists.js",
+    "dates": "node scripts/stamp-lists.js"
+  }
+}

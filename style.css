@@ -1,7 +1,7 @@
 :root {
   --bg: #020112;
   --fg: #fff;
-  --muted: #9a9ab0;
+  --muted: #ad6330;
   color-scheme: dark;
 }
 
@@ -11,9 +11,8 @@
 * { box-sizing: border-box; }
 
 body {
-  margin: 0 auto;
-  max-width: 40rem;
-  padding: 2rem 1rem;
+  margin: 0;
+  padding: 1.5rem 1rem;
   font-family: system-ui, sans-serif;
   line-height: 1.6;
   background: var(--bg);
@@ -22,26 +21,228 @@ body {
 
 a { color: inherit; }
 
-/* Centered "under construction" banner */
+/* The window sits in the middle, with sky on every side */
 main {
-  min-height: calc(100vh - 4rem);
-  display: grid;
-  place-content: center;
-  justify-items: center;
+  min-height: calc(100vh - 3rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
   gap: 1rem;
 }
 
-.links { display: flex; gap: 1.25rem; }
-.links a { color: var(--muted); display: block; }
-.links svg { width: 1.375rem; height: 1.375rem; fill: currentColor; display: block; }
-.links a:hover { color: var(--fg); }
+@font-face {
+  font-family: "Space Mono";
+  src: url("/fonts/SpaceMono-Regular.ttf") format("truetype");
+  font-display: swap;
+}
 
-.banner {
-  margin: 0;
-  padding: 1rem 1.5rem;
-  border: 1px solid var(--fg);
-  border-radius: 10px;
-  backdrop-filter: blur(3px);
+/* The terminal: one dark panel with a thin burnt-orange edge */
+.window {
+  --text: #e08a4b;
+  --bright: #ffab66;
+  --dim: #ad6330;
+  --line: rgb(204 85 0 / 0.35);
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 44rem);
+  height: 30rem;
+  max-height: calc(100vh - 8rem);
+  max-height: calc(100dvh - 8rem);
+  min-height: 18rem;
+  overflow: hidden;
+  color: var(--text);
+  background: radial-gradient(ellipse at 50% 40%, #1a0b03, #0a0502 80%);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 0 32px rgb(204 85 0 / 0.22), inset 0 0 48px rgb(204 85 0 / 0.07);
+  font-family: "Space Mono", ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  text-shadow: 0 0 6px rgb(230 110 30 / 0.4);
+}
+
+/* Landing screen, then the boot animation, then the terminal */
+.window:is(.locked, .booting) .screen, .landing, .boot { display: none; }
+.window.locked .landing { display: block; margin: auto; }
+.landing button {
+  padding: 0.4rem 1.5rem;
+  background: none;
+  color: var(--bright);
+  border: 0;
+  font: inherit;
+  text-shadow: inherit;
+  cursor: pointer;
+}
+.landing button:hover { text-shadow: 0 0 12px #e66e1e; }
+.window .landing button:focus-visible { outline: 0; text-decoration: underline; text-underline-offset: 6px; }
+
+.window.booting .boot { display: block; margin: auto; width: min(100% - 3rem, 18rem); }
+.progress { display: flex; gap: 4px; padding: 0 4px; }
+.progress span {
+  flex: 1;
+  height: 14px;
+  /* Solid, so a neighbor's glow can't show through */
+  background: #3a1802;
+  transform: skewX(-20deg);
+}
+.progress .done { background: var(--bright); box-shadow: 0 0 8px #e66e1e; }
+
+/* The terminal fades in once booting is done */
+.window:not(.locked, .booting) .screen { animation: fade-in 0.4s ease-in; }
+@keyframes fade-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .window .screen { animation: none !important; }
+}
+
+/* Mac-style window buttons. Just for looks. */
+.appbar { display: flex; align-items: center; justify-content: space-between; align-self: stretch; padding: 8px 12px 8px 14px; border-bottom: 1px solid var(--line); }
+.dots { display: flex; gap: 8px; }
+.help-button {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  background: none;
+  color: var(--dim);
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1;
+  text-shadow: inherit;
+  cursor: pointer;
+}
+.help-button:hover { color: var(--bright); box-shadow: 0 0 8px rgb(230 110 30 / 0.4); }
+/* Nothing to help with until the terminal is showing */
+.window:is(.locked, .booting) .help-button { visibility: hidden; }
+.dots span { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; }
+.dots span:nth-child(2) { background: #febc2e; }
+.dots span:nth-child(3) { background: #28c840; }
+/* Like macOS: pointing at the buttons reveals all three icons */
+.dots svg { display: block; width: 12px; height: 12px; fill: rgb(0 0 0 / 0.6); opacity: 0; }
+.dots .line { fill: none; stroke: rgb(0 0 0 / 0.6); stroke-width: 1.3; stroke-linecap: round; }
+.dots:has(span:hover) svg { opacity: 1; }
+
+.screen {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1.25rem 1.5rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+  overflow-wrap: anywhere;
+}
+
+.screen p, .screen ul, .screen dl { margin: 0 0 0.5rem; padding: 0; list-style: none; }
+.screen p { white-space: pre-wrap; }
+.screen .echo { color: var(--dim); }
+.screen .error { color: var(--bright); }
+.screen .list li::before { content: "- "; color: var(--dim); }
+
+.entries { display: flex; flex-wrap: wrap; gap: 0.25rem 2ch; }
+
+.entry {
+  display: inline-block;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bright);
+  font: inherit;
+  line-height: inherit;
+  text-shadow: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.entry:hover { text-decoration-color: currentColor; text-shadow: 0 0 10px #e66e1e; }
+
+.help { display: grid; grid-template-columns: max-content 1fr; column-gap: 3ch; }
+.help dt { color: var(--bright); }
+.help dd { margin: 0; }
+@media (max-width: 30rem) {
+  .help { display: block; }
+  .help dd { margin: 0 0 0.3rem 2ch; }
+}
+
+.prompt { display: flex; gap: 1ch; }
+.prompt label { color: var(--dim); white-space: pre; }
+.prompt input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--bright);
+  font: inherit;
+  text-shadow: inherit;
+  caret-color: var(--bright);
+}
+/* At least 16px, so phones don't zoom in when the input is tapped */
+@media (pointer: coarse) { .window { font-size: 1rem; } }
+
+.window :focus-visible:not(input) { outline: 1px solid var(--bright); outline-offset: 2px; }
+
+.fallback { max-width: 40rem; }
+
+/* Phones get a notes-style app (home.js) in place of the terminal */
+.home { display: none; }
+@media (max-width: 40rem), (pointer: coarse) and (max-height: 30rem) {
+  /* The whole screen: no frame, no margins and no sky */
+  body { padding: 0; background: #0a0502; }
+  .sky { display: none; }
+  main { min-height: 100vh; min-height: 100dvh; }
+  .window { width: 100%; height: 100vh; height: 100dvh; max-height: none; border: 0; border-radius: 0; box-shadow: none; font-size: 1rem; }
+  .fallback { padding: 1rem; }
+  .appbar { display: none; }
+  .window .screen { display: none; }
+  .window:not(.locked, .booting) .home {
+    display: block;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0.75rem 1rem 50vh;
+    /* Room to scroll the end of a note up to the middle of the screen */
+    padding-bottom: 50dvh;
+    overflow-wrap: anywhere;
+    animation: fade-in 0.4s ease-in;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .window .home { animation: none !important; }
+}
+.home p, .home ul { margin: 0; padding: 0; list-style: none; white-space: pre-wrap; }
+/* The body of every note */
+.home ul, .home p:not(.date) { font-size: 0.8125rem; }
+/* Dashed bullets, with wrapped lines indented under the text */
+.home .list li { padding: 0.15rem 0 0.15rem 2ch; text-indent: -2ch; }
+/* Links are inline blocks, which would inherit the indent and overlap the text */
+.home .list .entry { text-indent: 0; }
+.home .list li::before { content: "- "; color: var(--dim); }
+.home h2 { margin: 0.25rem 0 1rem; font-size: 1.625rem; line-height: 1.3; color: var(--bright); }
+.home h2.folder-title { font-size: 1.375rem; }
+/* One rounded card of rows, with dividers that start at the text */
+.rows { overflow: hidden; background: rgb(204 85 0 / 0.12); border-radius: 12px; }
+.row { position: relative; display: flex; align-items: center; padding-left: 0.875rem; color: var(--bright); text-decoration: none; }
+.row:active { background: rgb(204 85 0 / 0.2); }
+.row-label { flex: 1; min-width: 0; display: flex; align-items: center; min-height: 3.25rem; padding: 0.5rem 0.875rem 0.5rem 0; }
+.row + .row::before { content: ""; position: absolute; top: 0; right: 0; left: 0.875rem; border-top: 1px solid var(--line); }
+.row .line-icon { width: 1rem; height: 1rem; margin-right: 0.75rem; stroke: var(--dim); }
+.home .date { text-align: center; font-size: 0.75rem; color: #8e8e93; text-shadow: none; }
+.line-icon { flex: none; width: 1.5rem; height: 1.5rem; fill: none; stroke: var(--bright); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 4px rgb(230 110 30 / 0.5)); }
+.home-bar { display: flex; }
+.back {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-left: -0.75rem;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
 }
 
 /* Starry sky (generated by stars.js), fixed behind the page content */
