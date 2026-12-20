@@ -2,6 +2,7 @@
 import loadFiles from "./filesystem.js";
 import { createShell } from "./shell.js";
 import showHome from "./home.js";
+import showLock from "./lock.js";
 
 const files = await loadFiles(async (path) => {
   const response = await fetch(new URL(path, import.meta.url));
@@ -205,11 +206,15 @@ function showTerminal() {
   if (hasMouse) input.focus({ preventScroll: true });
 }
 
-enter.addEventListener("click", () => {
+function start() {
   // No boot animation for people who prefer less motion.
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return showTerminal();
   pane.classList.replace("locked", "booting");
   boot(document.querySelectorAll(".progress span"));
-});
+}
+// Desktop has the button, then the loading bar. Phones have the lock screen,
+// which opens straight away.
+enter.addEventListener("click", start);
+showLock(document.querySelector(".lock"), showTerminal);
 // So that pressing the Enter key works right away.
 if (hasMouse) enter.focus({ preventScroll: true });

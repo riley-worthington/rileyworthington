@@ -52,10 +52,10 @@ main {
   min-height: 18rem;
   overflow: hidden;
   color: var(--text);
-  background: radial-gradient(ellipse at 50% 40%, #1a0b03, #0a0502 80%);
+  background: #0a0502;
   border: 1px solid var(--line);
   border-radius: 12px;
-  box-shadow: 0 0 32px rgb(204 85 0 / 0.22), inset 0 0 48px rgb(204 85 0 / 0.07);
+  box-shadow: 0 0 32px rgb(204 85 0 / 0.22);
   font-family: "Space Mono", ui-monospace, Menlo, Consolas, monospace;
   font-size: 0.9375rem;
   line-height: 1.6;
@@ -188,7 +188,16 @@ main {
 .fallback { max-width: 40rem; }
 
 /* Phones get a notes-style app (home.js) in place of the terminal */
-.home { display: none; }
+.home, .lock { display: none; }
+/* Notes fades in after unlocking */
+.window:not(.locked) .home { animation: fade-in 0.3s ease-in; }
+@media (prefers-reduced-motion: reduce) {
+  .window .home { animation: none !important; }
+}
+@keyframes shimmer { from { background-position: 125% 0; } to { background-position: -25% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .lock .slider span { animation: none; }
+}
 @media (max-width: 40rem), (pointer: coarse) and (max-height: 30rem) {
   /* The whole screen: no frame, no margins and no sky */
   body { padding: 0; background: #0a0502; }
@@ -197,9 +206,59 @@ main {
   .window { width: 100%; height: 100vh; height: 100dvh; max-height: none; border: 0; border-radius: 0; box-shadow: none; font-size: 1rem; }
   .fallback { padding: 1rem; }
   .appbar { display: none; }
+  #enter { display: none; }
+  /* Lock screen (lock.js) */
+  .window.locked .landing { flex: 1; width: 100%; margin: 0; }
+  .lock {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 100%;
+    padding: 4rem 1.5rem 3rem;
+    font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  }
+  .clock { margin: 0; text-align: center; font-size: 6.5rem; font-weight: 600; line-height: 1; color: var(--text); }
+  .slider { position: relative; height: 4rem; border-radius: 2rem; background: rgb(204 85 0 / 0.14); }
+  .slider span { position: absolute; inset: 0; display: grid; place-items: center; color: var(--dim); font-size: 1.125rem; }
+  /* Shimmer: a bright band that sweeps across the letters, left to right */
+  .slider span {
+    background: linear-gradient(100deg, var(--dim) 42%, #ffe0c2 50%, var(--dim) 58%) 0 0 / 200% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: none;
+    animation: shimmer 2.5s linear infinite;
+    /* The knob wipes the words away: nothing shows left of its middle */
+    clip-path: inset(0 0 0 calc(var(--slid, 0px) + 1.75rem + 4px));
+    transition: clip-path 0.2s;
+  }
+  .slider.dragging span { transition: none; }
+  .window .slider button {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: 3.5rem;
+    height: 3.5rem;
+    padding: 0 0 0.25rem;
+    border-radius: 50%;
+    /* Satin metal: a quiet sheen, a fine lit edge and a soft shadow */
+    background: linear-gradient(180deg, #dc8a4c, #b5622a);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 1px 3px rgb(0 0 0 / 0.4);
+    color: #0a0502;
+    font-size: 2rem;
+    line-height: 1;
+    text-shadow: none;
+    touch-action: none;
+    cursor: grab;
+    transform: translateX(var(--slid, 0));
+    transition: transform 0.2s;
+  }
+  .window .slider.dragging button { transition: none; }
   .window .screen { display: none; }
   .window:not(.locked, .booting) .home {
     display: block;
+    /* The system font, which is SF Pro on an iPhone, as in Apple Notes */
+    font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
     flex: 1;
     min-height: 0;
     overflow-y: auto;
@@ -207,30 +266,27 @@ main {
     /* Room to scroll the end of a note up to the middle of the screen */
     padding-bottom: 50dvh;
     overflow-wrap: anywhere;
-    animation: fade-in 0.4s ease-in;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .window .home { animation: none !important; }
-}
 .home p, .home ul { margin: 0; padding: 0; list-style: none; white-space: pre-wrap; }
-/* The body of every note */
-.home ul, .home p:not(.date) { font-size: 0.8125rem; }
+/* The body of every note, at Apple Notes' 17px */
+.home ul, .home p:not(.date, .count) { font-size: 1.0625rem; line-height: 1.4; }
 /* Dashed bullets, with wrapped lines indented under the text */
-.home .list li { padding: 0.15rem 0 0.15rem 2ch; text-indent: -2ch; }
-/* Links are inline blocks, which would inherit the indent and overlap the text */
-.home .list .entry { text-indent: 0; }
-.home .list li::before { content: "- "; color: var(--dim); }
+.home .list li { position: relative; padding: 0.15rem 0 0.15rem 1em; }
+.home .list li::before { content: "-"; position: absolute; left: 0; color: var(--dim); }
 .home h2 { margin: 0.25rem 0 1rem; font-size: 1.625rem; line-height: 1.3; color: var(--bright); }
-.home h2.folder-title { font-size: 1.375rem; }
+.home h2.folder-title { font-size: 1.75rem; margin-bottom: 0; }
+.home p.count { margin-bottom: 1rem; font-size: 0.8125rem; color: #aeaeb2; text-shadow: none; }
 /* One rounded card of rows, with dividers that start at the text */
 .rows { overflow: hidden; background: rgb(204 85 0 / 0.12); border-radius: 12px; }
 .row { position: relative; display: flex; align-items: center; padding-left: 0.875rem; color: var(--bright); text-decoration: none; }
 .row:active { background: rgb(204 85 0 / 0.2); }
-.row-label { flex: 1; min-width: 0; display: flex; align-items: center; min-height: 3.25rem; padding: 0.5rem 0.875rem 0.5rem 0; }
+.row-label { font-size: 1.125rem; flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; min-height: 3.25rem; padding: 0.5rem 0.875rem 0.5rem 0; }
 .row + .row::before { content: ""; position: absolute; top: 0; right: 0; left: 0.875rem; border-top: 1px solid var(--line); }
 .row .line-icon { width: 1rem; height: 1rem; margin-right: 0.75rem; stroke: var(--dim); }
-.home .date { text-align: center; font-size: 0.75rem; color: #8e8e93; text-shadow: none; }
+.home .date { text-align: center; font-size: 0.75rem; color: #aeaeb2; text-shadow: none; }
+.row-title { font-weight: 600; }
+.row-date { font-size: 0.75rem; color: #aeaeb2; text-shadow: none; }
 .line-icon { flex: none; width: 1.5rem; height: 1.5rem; fill: none; stroke: var(--bright); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 4px rgb(230 110 30 / 0.5)); }
 .home-bar { display: flex; }
 .back {

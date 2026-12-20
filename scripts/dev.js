@@ -1,14 +1,18 @@
 // Local server that updates the browser when a file is saved. Run with: npm run dev
+// To open it from a phone on the same Wi-Fi: HOST=0.0.0.0 npm run dev
 // The reload script is added to pages as they're served, so it never reaches the live site.
 import { createServer } from "node:http";
 import { watch } from "node:fs";
 import { readFile } from "node:fs/promises";
+import { networkInterfaces } from "node:os";
 import { extname, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { stampLists } from "./stamp-lists.js";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const port = Number(process.env.PORT) || 3000;
+// Only this computer can connect unless HOST says otherwise.
+const host = process.env.HOST || "127.0.0.1";
 const types = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
@@ -60,6 +64,8 @@ const server = createServer(async (req, res) => {
     if (path.endsWith("/")) path += "index.html";
     const file = join(root, path);
     if (!file.startsWith(root)) throw new Error("outside the site");
+    // .git and the like stay private, which matters when the network can connect.
+    if (file.slice(root.length).split(sep).some((part) => part.startsWith("."))) throw new Error("hidden");
     let body = await readFile(file);
     const type = extname(file).toLowerCase();
     if (type === ".html") body = body.toString().replace("</body>", () => `${client}</body>`);
@@ -92,4 +98,10 @@ watch(root, { recursive: true }, (_event, name) => {
   }, 50);
 });
 
-server.listen(port, "127.0.0.1", () => console.log(`http://localhost:${port} (reloads on save)`));
+server.listen(port, host, () => {
+  console.log(`http://localhost:${port} (reloads on save)`);
+  if (host !== "0.0.0.0") return;
+  for (const { family, internal, address } of Object.values(networkInterfaces()).flat()) {
+    if (family === "IPv4" && !internal) console.log(`On your phone: http://${address}:${port}`);
+  }
+});

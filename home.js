@@ -32,7 +32,12 @@ export default function showHome(root, files, { element, externalLink, listItem,
       ? externalLink(node.url, "")
       : Object.assign(element("a"), { href: `#/${path}` });
     link.className = "row";
-    link.append(element("span", "row-label", name));
+    const label = element("span", "row-label");
+    label.append(element("span", isDir(node) ? "" : "row-title", name));
+    const edited = dates[name]?.edited;
+    // Short, like the dates in the Notes app's list.
+    if (edited) label.append(element("span", "row-date", new Date(edited).toLocaleDateString("en-US", { dateStyle: "short" })));
+    link.append(label);
     if (isDir(node)) link.append(drawing("chevron"));
     else if (node.url) link.append(drawing("external"));
     return link;
@@ -65,6 +70,9 @@ export default function showHome(root, files, { element, externalLink, listItem,
     root.appendChild(element("h2", isDir(node) ? "folder-title" : "", found.at(-1) ?? "Notes"));
 
     if (isDir(node)) {
+      // Everything in the folder except other folders.
+      const count = Object.values(node).filter((child) => !isDir(child)).length;
+      root.appendChild(element("p", "count", `${count} ${count === 1 ? "note" : "notes"}`));
       const rows = root.appendChild(element("div", "rows"));
       for (const [name, child] of Object.entries(node)) {
         rows.appendChild(row(name, child, [...found, name].join("/")));
