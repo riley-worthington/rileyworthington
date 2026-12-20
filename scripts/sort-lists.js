@@ -1,6 +1,6 @@
-// Sorts every list in lists/ alphabetically. Run with: npm run sort
+// Sorts every list in notes/ alphabetically. Run with: npm run sort
 // Capitals and a leading "The" are ignored, and numbers sort by value.
-// fun_facts.txt is left in the order it was written.
+// fun_facts.txt and welcome.txt are left as they were written.
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -16,8 +16,8 @@ export function sortList(text) {
 
 // Only touch files when run directly, not when a test imports sortList.
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const folder = new URL("../lists/", import.meta.url);
-  for (const name of readdirSync(folder).filter((n) => n.endsWith(".txt") && n !== "fun_facts.txt")) {
+  const folder = new URL("../notes/", import.meta.url);
+  for (const name of readdirSync(folder).filter((n) => n.endsWith(".txt") && n !== "fun_facts.txt" && n !== "welcome.txt")) {
     const file = new URL(name, folder);
     const before = readFileSync(file, "utf8");
     const after = sortList(before);

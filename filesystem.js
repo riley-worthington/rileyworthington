@@ -1,7 +1,7 @@
 // Everything on the "computer".
 //
-// To change the lists of favorites, edit the files in lists/ (one item per
-// line). This file only says which folders and files exist.
+// To change the welcome note or the lists of favorites, edit the files in
+// notes/ (lists are one item per line). This file only says which folders and files exist.
 //
 //   { ... }          a folder
 //   [ "a", "b" ]     a file containing a list
@@ -24,13 +24,16 @@ export default async function loadFiles(readText) {
       return ["(couldn't load this list)"];
     }
   };
+  const welcome = await readText("notes/welcome.txt").then(
+    (text) => text.trim(),
+    () => "(couldn't load this note)",
+  );
   const [artists, books, movies, shows, funFacts] = await Promise.all(
-    ["artists", "books", "movies", "shows", "fun_facts"].map((name) => list(`lists/${name}.txt`)),
+    ["artists", "books", "movies", "shows", "fun_facts"].map((name) => list(`notes/${name}.txt`)),
   );
 
   return {
-    "welcome.txt":
-      "👋 make yourself at home",
+    "welcome.txt": welcome,
     "fun_facts.txt": funFacts,
     favorites: {
       "artists.txt": artists,

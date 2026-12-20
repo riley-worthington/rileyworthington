@@ -10,7 +10,7 @@ const files = await loadFiles(async (path) => {
 });
 const shell = createShell(files);
 // When each list was last edited. Notes go without a date if this is missing.
-const dates = await fetch(new URL("lists/edited.json", import.meta.url))
+const dates = await fetch(new URL("notes/edited.json", import.meta.url))
   .then((response) => response.json())
   .catch(() => ({}));
 const screen = document.querySelector(".screen");

@@ -1,4 +1,4 @@
-// Records when each list in lists/ was last edited, in lists/edited.json, which
+// Records when each list in notes/ was last edited, in notes/edited.json, which
 // the phone view shows at the top of each note. Run with: npm run dates
 // (npm run dev also does it whenever a list is saved.)
 // A date only moves when the list's contents change.
@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const folder = new URL("../lists/", import.meta.url);
+const folder = new URL("../notes/", import.meta.url);
 const record = new URL("edited.json", folder);
 
 // Returns the up-to-date record without writing it.

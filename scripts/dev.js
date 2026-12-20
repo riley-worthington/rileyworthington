@@ -80,7 +80,7 @@ let onlyCss = true;
 watch(root, { recursive: true }, (_event, name) => {
   if (!name || name.split(sep).some((part) => part.startsWith(".") || part === "node_modules")) return;
   if (!types[extname(name).toLowerCase()]) return;
-  if (name.startsWith(`lists${sep}`) && name.endsWith(".txt")) {
+  if (name.startsWith(`notes${sep}`) && name.endsWith(".txt")) {
     // A list can be missing for a moment while an editor saves it.
     try { stampLists(); } catch (error) { console.error(error.message); }
   }
